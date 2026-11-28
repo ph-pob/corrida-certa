@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Corrida Certa</string>
+    <string name="servico_descricao">Lê o valor, os km e os minutos das ofertas de corrida da Uber e mostra um balão dizendo se a corrida compensa, de acordo com as suas configurações. O app não aceita nem recusa corridas e só lê o app da Uber.</string>
+</resources>
