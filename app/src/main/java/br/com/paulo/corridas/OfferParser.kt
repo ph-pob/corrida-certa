@@ -26,8 +26,10 @@ data class Offer(
  */
 object OfferParser {
 
-    private val reValor = Regex("""^R\$\s?(\d{1,4}(?:\.\d{3})*,\d{2})$""")
     private val reTrecho = Regex("""((?:\d+\s*h(?:oras?)?\s*)?(?:\d+\s*min(?:utos?)?)?)\s*[•·]\s*(\d+(?:[.,]\d+)?)\s*km""", RegexOption.IGNORE_CASE)
+    // Versões "soltas", usadas quando a Uber separa os textos em vários pedaços.
+    private val reValorSolto = Regex("""(?<![+\d,.])R\$\s*(?:\|\s*)?(\d{1,4}(?:\.\d{3})*,\d{2})(?!\s*(?:\|\s*)?/\s*km)""")
+    private val reTrechoSolto = Regex("""((?:\d+\s*h(?:oras?)?\s*)?\d+\s*min(?:utos?)?)(?:\s*[•·|]\s*){0,3}\s*(\d+(?:[.,]\d+)?)\s*km""", RegexOption.IGNORE_CASE)
     private val reHoras = Regex("""(\d+)\s*h""", RegexOption.IGNORE_CASE)
     private val reMin = Regex("""(\d+)\s*min""", RegexOption.IGNORE_CASE)
     private val reDinamico = Regex("""\+\s?R\$\s?(\d+(?:,\d{2})?)\s*inclu""", RegexOption.IGNORE_CASE)
@@ -54,17 +56,26 @@ object OfferParser {
         val textos = textosBrutos.map(::normaliza).filter { it.isNotEmpty() }
         val tudo = textos.joinToString("\n")
 
-        val valor = textos.firstNotNullOfOrNull { reValor.find(it)?.groupValues?.get(1) }
+        // Texto todo numa linha só, com " | " separando os pedaços.
+        val junto = textos.joinToString(" | ")
+
+        val valor = (reValorSolto.findAll(junto).firstOrNull { m ->
+                // ignora "+R$ 5,75 incluído"
+                val antes = junto.substring(0, m.range.first).trimEnd().trimEnd('|').trimEnd()
+                !antes.endsWith("+") && !antes.endsWith("de", ignoreCase = true)
+            }?.groupValues?.get(1))
             ?.let(::moeda) ?: return null
 
-        // Procura os trechos linha a linha (evita juntar linhas diferentes).
-        val trechos = textos.flatMap { linha ->
-            reTrecho.findAll(linha).mapNotNull { m ->
+        // Primeiro tenta linha a linha; se a Uber separou os pedaços, tenta no texto junto.
+        fun trechosDe(linhas: List<String>, re: Regex) = linhas.flatMap { linha ->
+            re.findAll(linha).mapNotNull { m ->
                 val dur = duracaoMin(m.groupValues[1]) ?: return@mapNotNull null
                 val km = m.groupValues[2].replace(",", ".").toDouble()
                 dur to km
             }.toList()
         }
+        var trechos = trechosDe(textos, reTrecho)
+        if (trechos.size < 2) trechos = trechosDe(listOf(junto), reTrechoSolto)
         if (trechos.size < 2) return null
         val busca = trechos.first()
         val viagem = trechos.last()

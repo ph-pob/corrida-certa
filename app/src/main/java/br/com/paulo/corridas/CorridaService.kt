@@ -106,7 +106,7 @@ class CorridaService : AccessibilityService() {
         val oferta = OfferParser.parse(textos)
         // Guarda só telas com cara de oferta (valor + km), para a tela inicial não apagar o registro.
         if (store.diagnosticoAtivo && (oferta != null ||
-                (textos.any { it.contains("R$") } && textos.any { Regex("""\d\s*km""").containsMatchIn(it) }))) {
+                (textos.any { it.contains("R$") } && textos.any { it.contains("km", ignoreCase = true) }))) {
             store.ultimosTextos = textos.joinToString("\n")
         }
         oferta ?: return
