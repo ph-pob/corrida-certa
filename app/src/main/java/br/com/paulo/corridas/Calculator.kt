@@ -42,11 +42,11 @@ object Calculator {
         val lucroHora = if (horas > 0) lucro / horas else 0.0
 
         val motivos = mutableListOf<String>()
-        if (rsKm < s.minRsKm) motivos += "R$/km abaixo de ${fmt(s.minRsKm)}"
-        if (lucroHora < s.metaLucroHora) motivos += "lucro/h abaixo de ${fmt(s.metaLucroHora)}"
-        if (o.valor < s.corridaMinima) motivos += "corrida abaixo de ${fmt(s.corridaMinima)}"
-        if (o.buscaKm > s.maxKmBusca) motivos += "busca longa (${km1(o.buscaKm)} km)"
-        if (o.paradas > 0) motivos += "${o.paradas} parada(s) - tempo pode aumentar"
+        if (rsKm < s.minRsKm) motivos += "R$/km baixo"
+        if (lucroHora < s.metaLucroHora) motivos += "lucro/hora baixo"
+        if (o.valor < s.corridaMinima) motivos += "corrida barata"
+        if (o.buscaKm > s.maxKmBusca) motivos += "busca longa"
+        if (o.paradas > 0) motivos += if (o.paradas == 1) "tem 1 parada" else "tem ${o.paradas} paradas"
 
         val graves = lucro <= 0 ||
             rsKm < s.minRsKm * 0.8 ||
@@ -64,5 +64,6 @@ object Calculator {
     }
 
     fun fmt(v: Double) = "R$ " + String.format(BR, "%,.2f", v)
+    fun fmt0(v: Double) = "R$ " + String.format(BR, "%,.0f", v)
     fun km1(v: Double) = String.format(BR, "%.1f", v)
 }

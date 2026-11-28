@@ -157,55 +157,91 @@ class CorridaService : AccessibilityService() {
         val fatHoje = hoje.sumOf { it.valor }
         val o = a.offer
 
-        val (cor, titulo) = when (a.veredito) {
-            Veredito.ACEITAR -> Color.parseColor("#1B873F") to "✅ ACEITAR"
-            Veredito.AVALIAR -> Color.parseColor("#B8740A") to "⚠️ AVALIAR"
-            Veredito.RECUSAR -> Color.parseColor("#C62828") to "❌ RECUSAR"
+        val (cor, icone, titulo) = when (a.veredito) {
+            Veredito.ACEITAR -> Triple(Color.parseColor("#22C55E"), "✓", "ACEITAR")
+            Veredito.AVALIAR -> Triple(Color.parseColor("#F59E0B"), "!", "AVALIAR")
+            Veredito.RECUSAR -> Triple(Color.parseColor("#EF4444"), "✕", "RECUSAR")
         }
+        val cinza = Color.parseColor("#9CA3AF")
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = GradientDrawable().apply { setColor(cor); cornerRadius = dp(16).toFloat() }
-            elevation = dp(8).toFloat()
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#F2121417"))
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(3), cor)
+            }
+            elevation = dp(10).toFloat()
         }
 
-        // Linha 1: veredito + fechar
+        // Topo: ícone redondo + veredito + fechar
         val topo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        topo.addView(texto(titulo, 22f, true), LinearLayout.LayoutParams(0, -2, 1f))
-        topo.addView(texto("Lucro ${Calculator.fmt(a.lucro)}", 18f, true))
-        topo.addView(texto("   ✕", 20f, true).apply { setOnClickListener { esconder() } })
+        topo.addView(texto(icone, 22f, true).apply {
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#121417"))
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(cor) }
+        }, LinearLayout.LayoutParams(dp(40), dp(40)))
+        topo.addView(texto(titulo, 28f, true).apply {
+            setTextColor(cor); setPadding(dp(12), 0, 0, 0); letterSpacing = 0.04f
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        topo.addView(texto("✕", 22f).apply {
+            setTextColor(cinza); gravity = Gravity.CENTER
+            setOnClickListener { esconder() }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
         card.addView(topo)
 
-        card.addView(texto(
-            "${Calculator.fmt(a.rsKm)}/km  •  ${Calculator.fmt(a.lucroHora)}/h líquido", 16f, true))
-        card.addView(texto(
-            "${Calculator.km1(o.kmTotal)} km  •  ${o.minTotal} min  •  custo ${Calculator.fmt(a.custo)}" +
-                (o.dinamico?.let { "  •  dinâmico +${Calculator.fmt(it)}" } ?: ""), 13f, alpha = 0.9f))
-        card.addView(texto(
-            "Busca ${Calculator.km1(o.buscaKm)} km/${o.buscaMin} min  •  Viagem ${Calculator.km1(o.viagemKm)} km/${o.viagemMin} min",
-            13f, alpha = 0.9f))
-        if (a.motivos.isNotEmpty()) card.addView(texto("• " + a.motivos.joinToString("\n• "), 13f, alpha = 0.95f))
-
-        // Rodapé: meta do dia + botão
-        val rodape = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(6), 0, 0)
+        // Três números grandes
+        fun metrica(valor: String, rotulo: String) = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            addView(texto(valor, 26f, true).apply { gravity = Gravity.CENTER; maxLines = 1 })
+            addView(texto(rotulo, 13f).apply { setTextColor(cinza); gravity = Gravity.CENTER })
         }
-        val pct = if (s.metaDia > 0) (fatHoje / s.metaDia * 100).toInt() else 0
-        rodape.addView(texto("Hoje: ${Calculator.fmt(fatHoje)} de ${Calculator.fmt(s.metaDia)} ($pct%)", 13f, alpha = 0.9f),
+        val numeros = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(12), 0, dp(10))
+            addView(metrica(Calculator.fmt0(a.lucro), "lucro"), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(metrica(Calculator.fmt(a.rsKm).replace("R$ ", "R$"), "por km"), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(metrica(Calculator.fmt0(a.lucroHora), "lucro/hora"), LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        card.addView(numeros)
+
+        // Linha de baixo: km/min + motivo + botão
+        val rodape = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val resumo = "${Calculator.km1(o.kmTotal)} km • ${o.minTotal} min" +
+            (a.motivos.firstOrNull()?.let { "\n$it" } ?: "")
+        rodape.addView(texto(resumo, 16f).apply { setTextColor(Color.parseColor("#E5E7EB")) },
             LinearLayout.LayoutParams(0, -2, 1f))
         val jaContada = o.assinatura in registradas
         rodape.addView(Button(this).apply {
             text = if (jaContada) "Contada ✓" else "Aceitei"
             isAllCaps = false
-            setTextColor(cor)
-            background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(10).toFloat() }
-            setPadding(dp(14), 0, dp(14), 0)
-            minHeight = dp(36); minimumHeight = dp(36)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextColor(Color.parseColor("#121417"))
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            background = GradientDrawable().apply { setColor(cor); cornerRadius = dp(14).toFloat() }
+            setPadding(dp(16), 0, dp(16), 0)
+            minHeight = dp(44); minimumHeight = dp(44); stateListAnimator = null
             setOnClickListener { registrar(a, automatico = false) }
-        }, LinearLayout.LayoutParams(-2, dp(36)))
+        }, LinearLayout.LayoutParams(-2, dp(44)))
         card.addView(rodape)
+
+        // Barra fina da meta do dia
+        if (s.metaDia > 0) {
+            val frac = (fatHoje / s.metaDia).coerceIn(0.0, 1.0).toFloat()
+            val barra = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                background = GradientDrawable().apply { setColor(Color.parseColor("#33FFFFFF")); cornerRadius = dp(3).toFloat() }
+                addView(View(this@CorridaService).apply {
+                    background = GradientDrawable().apply { setColor(cor); cornerRadius = dp(3).toFloat() }
+                }, LinearLayout.LayoutParams(0, -1, frac))
+                addView(View(this@CorridaService), LinearLayout.LayoutParams(0, -1, 1f - frac))
+            }
+            card.addView(barra, LinearLayout.LayoutParams(-1, dp(5)).apply { topMargin = dp(12) })
+            card.addView(texto("Meta: ${Calculator.fmt0(fatHoje)} de ${Calculator.fmt0(s.metaDia)}", 12f).apply {
+                setTextColor(cinza); setPadding(0, dp(4), 0, 0)
+            })
+        }
 
         // Arrastar o balão para cima/baixo
         var yInicial = 0; var toqueInicial = 0f
