@@ -69,6 +69,11 @@ class Store(ctx: Context) {
     fun desfazerUltima() = gravar(registrosHoje().dropLast(1))
     fun zerarDia() = gravar(emptyList())
 
+    // ---------- Liga/desliga ----------
+    var ligado: Boolean
+        get() = p.getBoolean("ligado", true)
+        set(v) = p.edit().putBoolean("ligado", v).apply()
+
     // ---------- Diagnóstico ----------
     var ultimosTextos: String
         get() = p.getString("diag", "") ?: ""

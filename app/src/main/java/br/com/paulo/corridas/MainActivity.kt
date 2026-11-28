@@ -3,6 +3,8 @@ package br.com.paulo.corridas
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
+import android.os.Build
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -106,6 +108,44 @@ class MainActivity : Activity() {
         val s = store.settings()
 
         raiz.addView(txt("Corrida Certa", 26f, true).apply { setPadding(0, 0, 0, dp(10)) })
+
+        // ---- Botão grande de ligar/desligar
+        val ligado = store.ligado
+        raiz.addView(Button(this).apply {
+            text = if (ligado) "⏻  LIGADO" else "⏻  DESLIGADO"
+            isAllCaps = false
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            stateListAnimator = null
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor(if (ligado) "#22C55E" else "#6B7280"))
+                cornerRadius = dp(20).toFloat()
+            }
+            setOnClickListener {
+                store.ligado = !store.ligado
+                CorridaService.instance?.aplicarLigado()
+                android.service.quicksettings.TileService.requestListeningState(
+                    this@MainActivity, ComponentName(this@MainActivity, CorridaTile::class.java))
+                montar()
+            }
+        }, LinearLayout.LayoutParams(-1, dp(72)).apply { bottomMargin = dp(6) })
+        raiz.addView(txt(
+            if (ligado) "O balão aparece nas ofertas da Uber." else "Leitor pausado: o balão não aparece.",
+            13f, cor = Color.parseColor("#6B7280")).apply { textAlignment = View.TEXT_ALIGNMENT_CENTER })
+        if (Build.VERSION.SDK_INT >= 33) {
+            raiz.addView(botao("Adicionar atalho na barra de notificações", Color.parseColor("#374151")) {
+                val sbm = getSystemService(android.app.StatusBarManager::class.java)
+                sbm.requestAddTileService(
+                    ComponentName(this, CorridaTile::class.java), "Corrida Certa",
+                    android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_tile),
+                    mainExecutor
+                ) { }
+            }, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(6); bottomMargin = dp(12) })
+        } else {
+            raiz.addView(txt("Dica: adicione o atalho \"Corrida Certa\" editando os botões da barra de notificações.",
+                12f, cor = Color.parseColor("#6B7280")).apply { setPadding(0, dp(4), 0, dp(12)) })
+        }
 
         // ---- Status
         val ativo = servicoAtivo()

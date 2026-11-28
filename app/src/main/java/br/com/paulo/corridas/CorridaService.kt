@@ -69,6 +69,7 @@ class CorridaService : AccessibilityService() {
         e ?: return
         val pkg = e.packageName?.toString() ?: return
         if (pkg !in PACOTES) return
+        if (!store.ligado) return
 
         if (e.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
             verificarClique(e)
@@ -100,6 +101,7 @@ class CorridaService : AccessibilityService() {
     }
 
     private fun varrerTela() {
+        if (!store.ligado) { esconder(); return }
         val textos = coletarTextos()
         val oferta = OfferParser.parse(textos)
         // Guarda só telas com cara de oferta (valor + km), para a tela inicial não apagar o registro.
@@ -132,6 +134,11 @@ class CorridaService : AccessibilityService() {
     }
 
     // ------------------------------------------------------------ balão
+
+    /** Chamado quando o motorista liga/desliga pelo app ou pelo atalho. */
+    fun aplicarLigado() {
+        if (!store.ligado) { handler.removeCallbacks(varrer); esconder() }
+    }
 
     fun mostrarTeste() {
         val o = Offer(26.94, 5, 0.9, 21, 8.2, "UberX", 4.75, 2.96, 0, true)
