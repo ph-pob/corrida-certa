@@ -101,10 +101,13 @@ class CorridaService : AccessibilityService() {
 
     private fun varrerTela() {
         val textos = coletarTextos()
-        if (store.diagnosticoAtivo && textos.any { it.contains("R$") }) {
+        val oferta = OfferParser.parse(textos)
+        // Guarda só telas com cara de oferta (valor + km), para a tela inicial não apagar o registro.
+        if (store.diagnosticoAtivo && (oferta != null ||
+                (textos.any { it.contains("R$") } && textos.any { Regex("""\d\s*km""").containsMatchIn(it) }))) {
             store.ultimosTextos = textos.joinToString("\n")
         }
-        val oferta = OfferParser.parse(textos) ?: return
+        oferta ?: return
         ultimaVistaEm = System.currentTimeMillis()
         if (oferta.assinatura == analiseAtual?.offer?.assinatura && balao != null) return
         mostrar(Calculator.analisar(oferta, store.settings()))
